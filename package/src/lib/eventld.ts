@@ -55,7 +55,7 @@ export interface EventLdInput {
   currency?: string;
   cost?: string;
   image?: string;
-  rsvp?: string; // already withheld while planning
+  rsvp?: string; // already withheld while planning or cancelled
   joinUrl?: string; // already filtered through publishedJoinUrl()
   permalink: string;
   siteUrl: string;

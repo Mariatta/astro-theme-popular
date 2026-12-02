@@ -66,9 +66,9 @@ const talkGroups = scheduled
     ].filter((group) => group.talks.length > 0)
   : [{ heading: '', talks }];
 
-/* RSVP and join links, held back while planning (and the join link for a
-   cancelled event too); see publishedJoinUrl. */
-const rsvp = d.planning ? undefined : d.rsvp;
+/* RSVP and join links, held back while planning and for a cancelled event;
+   see publishedJoinUrl. */
+const rsvp = d.planning || d.cancelled ? undefined : d.rsvp;
 const joinUrl = publishedJoinUrl(d);
 const joinLabel = joinLabelFor(STRINGS as Record<string, string>);
 
@@ -171,8 +171,8 @@ const eventLd = jsonld(buildEventLd({
       )}
 
       {/* An event still being planned takes no RSVPs yet, even with `rsvp` set,
-          and does not publish its `joinUrl` either. A cancelled event has
-          nothing to join. A web join link opens in a new tab; a path on this
+          and does not publish its `joinUrl` either. A cancelled event takes
+          no RSVPs and has nothing to join. A web join link opens in a new tab; a path on this
           site or an app link in the same one. The join link is public once rendered: see
           the `joinUrl` warning in PARITY.md. */}
       {(rsvp || joinUrl) && (

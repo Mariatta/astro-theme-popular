@@ -36,6 +36,10 @@ Releases) or subscribe to the releases feed
 
 ### Fixed
 
+- **A cancelled event no longer shows an RSVP button.** The event row, the
+  event page and the home page's next event showed "Cancelled" next to an
+  RSVP button. A cancelled event now hides it everywhere `planning` does,
+  and keeps `rsvp` out of the JSON-LD too.
 - **Hugo: the calendar feed keeps the venue when `venueRef` matches no venue
   page.** An event whose `venueRef` pointed at a missing venue page got no
   `LOCATION` in the feed, even with a flat `venue` set. It now falls back to
