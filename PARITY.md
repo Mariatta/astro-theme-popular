@@ -333,21 +333,21 @@ event row, the home page "Next meetup" or `llms.txt`.
 One helper per side decides what is published: Hugo's
 `partials/published-join-url.html` (called with `partialCached ... .Path`, so
 its checks report once) and Astro's `publishedJoinUrl()`, `isFullJoinUrl()`,
-`isWebJoinUrl()` and `absoluteJoinUrl()` in `lib/eventld.ts`. A **full link** is anything with a scheme (`https:`,
-`zoommtg:`, `msteams:`, `tel:`) or starting with `//`, and is written exactly
-as given; a **path on the site** (`/watch/live/`) is made absolute for the feed
-and JSON-LD, never through `new URL()` on a full link. An empty value (or only
-spaces) means no link on both sides. The build stops, on both sides and also
-while planning, on a link with a line break (it would inject lines into the
-feed), with neither a scheme nor a leading slash (`meet.google.com/abc` would
-resolve as a page on the site), or with a `javascript:`, `data:` or
-`vbscript:` scheme. Hugo needs that last check because
-the button marks the link `safeURL`: Go's templates otherwise turn app schemes
-into `#ZgotmplZ`. Astro checks all three in the `joinUrl` schema. CI builds a
-bad link of each kind on both sides and fails if any of them builds. Astro's
-`joinLabel()`, next to `publishedJoinUrl()`, falls back to "Join online" when
-a site's `STRINGS` predates the `joinOnline` key; Hugo gets it from the theme's
-`i18n/en.toml`.
+`isWebJoinUrl()` and `absoluteJoinUrl()` in `lib/eventld.ts`. A **full link**
+is anything with a scheme (`https:`, `zoommtg:`, `msteams:`, `tel:`) or
+starting with `//`, and is written exactly as given; a **path on the site**
+(`/watch/live/`) is made absolute for the feed and JSON-LD, never through `new
+URL()` on a full link. An empty value (or only spaces) means no link on both
+sides. The build stops, on both sides and also while planning, on a link with
+a line break (it would inject lines into the feed), with neither a scheme nor
+a leading slash (`meet.google.com/abc` would resolve as a page on the site),
+or with a `javascript:`, `data:` or `vbscript:` scheme. Hugo needs that last
+check because the button marks the link `safeURL`: Go's templates otherwise
+turn app schemes into `#ZgotmplZ`. Astro checks all three in the `joinUrl`
+schema. CI builds a bad link of each kind on both sides and fails if any of
+them builds. Astro's `joinLabel()`, next to `publishedJoinUrl()`, falls back
+to "Join online" when a site's `STRINGS` predates the `joinOnline` key; Hugo
+gets it from the theme's `i18n/en.toml`.
 
 **It is public, by design and in the docs.** The page, the feed (fetchable by
 anyone and cached by calendar services), search engines, and the content file

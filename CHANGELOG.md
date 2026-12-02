@@ -20,7 +20,11 @@ Releases) or subscribe to the releases feed
   link. The event page gets a "Join online" button, and the calendar feed
   carries the link into subscribers' calendars: in the description, as the
   location when there is no physical venue, and as an RFC 7986 `CONFERENCE`
-  property. With `online = true`, the JSON-LD virtual location points at it.
+  property. With `online = true`, the JSON-LD virtual location points at it
+  when it is a web link; app links (`zoommtg:`, `msteams:`) stay on the page
+  and in the feed. A link with neither a scheme nor a leading `/`, a link
+  split over two lines, or a `javascript:`, `data:` or `vbscript:` link
+  stops the build with a message.
   While `planning = true` the built site leaves it out, and a cancelled
   event never shows it. **The link is public:** anyone can read it on the
   page, in the feed, and in the content file (on a public repository, from
