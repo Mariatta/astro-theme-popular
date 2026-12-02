@@ -96,6 +96,7 @@ jobs:
           grep -qxF 'CONFERENCE;VALUE=URI:https://example.com/meet/protocol-relative' /tmp/unfolded.ics
           # A flat venue keeps its address in the feed.
           grep -qxF 'LOCATION:Flat Hall\, 1 Example Street' /tmp/unfolded.ics
+          test -f smoke/dist/events/null-join/index.html
           if grep -q 'fa-video' smoke/dist/events/null-join/index.html; then echo "a bare joinUrl: rendered a button"; exit 1; fi
           grep -qF '"url":"https://example.com/events/app-link-join/"' smoke/dist/events/app-link-join/index.html
           grep -qxF 'CONFERENCE;VALUE=URI:zoommtg://zoom.us/join?confno=123' /tmp/unfolded.ics
@@ -223,8 +224,9 @@ jobs:
           # the theme wrote by hand and forgot to pass through withBase()
           # (src/lib/url.ts). Note this deliberately does NOT exempt href="/":
           # the brand link in the header is exactly that, and is the first
-          # thing to break on a subpath install.
-          if grep -rhoE '(href|src)="/[^"]*"' dist-base --include='*.html' \
+          # thing to break on a subpath install. A protocol-relative "//host/..."
+          # link (a join link may be one) is external, not a root path.
+          if grep -rhoE '(href|src)="/([^/"][^"]*)?"' dist-base --include='*.html' \
              | grep -vE '^(href|src)="/sub' | sort -u | grep .; then
             echo "::error::internal link or asset missing the base prefix"; exit 1
           fi
@@ -300,7 +302,7 @@ jobs:
           # internal link carries the base
           grep -q "site: 'https://you.github.io'" astro.config.mjs
           grep -q "base: '/my-community'" astro.config.mjs
-          if grep -rhoE '(href|src)="/[^"]*"' dist --include='*.html' \
+          if grep -rhoE '(href|src)="/([^/"][^"]*)?"' dist --include='*.html' \
              | grep -vE '^(href|src)="/my-community' | sort -u | grep .; then
             echo "::error::scaffolded site has an internal link missing the base"; exit 1
           fi
