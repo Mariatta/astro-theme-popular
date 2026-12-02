@@ -307,8 +307,9 @@ page "Next meetup"), so `rsvp` can be filled in early and stays hidden until
 the flag comes off. The event page repeats Cancelled and Planning next to the
 `<h1>`. The badge is presentation only: schema.org has no equivalent status,
 so the JSON-LD `eventStatus` and `.ics` `STATUS` are unchanged. What `planning`
-does withhold beyond the page is `joinUrl`, from the feed and JSON-LD (next
-section).
+does withhold beyond the page: `joinUrl` from the feed and JSON-LD (next
+section), and `rsvp` from the JSON-LD `VirtualLocation`, which falls back to
+the permalink instead.
 
 ## Join links (Tier 3)
 

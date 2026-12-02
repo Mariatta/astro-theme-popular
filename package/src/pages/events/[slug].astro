@@ -87,7 +87,7 @@ const eventLd = jsonld(buildEventLd({
   currency: (d as any).currency,
   cost: (d as any).cost,
   image: d.image ? absoluteUrl(d.image, Astro.site ?? Astro.url) : undefined,
-  rsvp: d.rsvp,
+  rsvp,
   joinUrl: joinUrl ? absoluteJoinUrl(joinUrl, Astro.site ?? Astro.url) : undefined,
   permalink,
   siteUrl,

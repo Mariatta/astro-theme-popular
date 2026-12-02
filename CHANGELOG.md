@@ -36,6 +36,10 @@ Releases) or subscribe to the releases feed
   page.** An event whose `venueRef` pointed at a missing venue page got no
   `LOCATION` in the feed, even with a flat `venue` set. It now falls back to
   `venue`, as the event page and the Astro feed already did.
+- **A planning event's RSVP link no longer reaches the JSON-LD.** The page
+  hid the RSVP button while `planning = true`, but an online event's
+  `VirtualLocation` still pointed at the `rsvp` link. It now points at the
+  event page until the flag comes off.
 
 ## [0.15.0] - 2026-11-27
 
