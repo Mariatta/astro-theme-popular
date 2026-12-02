@@ -180,6 +180,8 @@ jobs:
           check_bad '"meet.google.com/abc-defg"' 'is not a full link'
           check_bad '"meet.example.com:8443/room"' 'is not a full link'
           check_bad '"https://zoom.us/j/123 (passcode 456)"' 'has a space'
+          # A non-breaking space, as pasted from a rich-text invite.
+          check_bad "\"https://zoom.us/j/123$(printf '\302\240')(passcode)\"" 'has a space'
           check_bad '"https://example.com/a\nb"' 'has a line break'
           rm src/content/events/zz-bad-join.md
       - name: Route opt-outs build
