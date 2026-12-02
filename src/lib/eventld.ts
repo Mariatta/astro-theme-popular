@@ -70,15 +70,17 @@ export interface EventLdInput {
  *  event page, the calendar feed and the JSON-LD all go through this, so they
  *  agree. Mirrors the Hugo templates. Once published the link is public: see
  *  PARITY.md, "Join links". */
-export function publishedJoinUrl(e: { joinUrl?: string; planning?: boolean; cancelled?: boolean }): string | undefined {
+export function publishedJoinUrl(e: { joinUrl?: string | null; planning?: boolean; cancelled?: boolean }): string | undefined {
   if (e.planning || e.cancelled) return undefined;
   return e.joinUrl || undefined;
 }
 
 /** True for a full link: any `scheme:` (https:, zoommtg:, msteams:, tel:) or
- *  `//...`. Anything else is a path on the site. */
+ *  `//...`. A scheme has no dot, so a host with a port such as
+ *  meet.example.com:8443 is not taken for one. Anything else is a path on
+ *  the site. */
 export function isFullJoinUrl(url: string): boolean {
-  return /^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith('//');
+  return /^[a-z][a-z0-9+-]*:/i.test(url) || url.startsWith('//');
 }
 
 /** True for an http: or https: link, in any case. The JSON-LD takes only
@@ -90,9 +92,12 @@ export function isWebJoinUrl(url: string): boolean {
 }
 
 /** A published join link as written into the feed and the JSON-LD: a path on
- *  the site becomes absolute, a full link is left exactly as written, never
- *  through `new URL()`. Same rule as Hugo's published-join-url.html. */
+ *  the site becomes absolute, a `//` link gets https: (a calendar app has no
+ *  page to borrow a scheme from), any other full link is left exactly as
+ *  written, never through `new URL()`. Same rule as Hugo's
+ *  published-join-url.html. */
 export function absoluteJoinUrl(url: string, origin: URL | string): string {
+  if (url.startsWith('//')) return `https:${url}`;
   return isFullJoinUrl(url) ? url : absoluteUrl(url, origin);
 }
 

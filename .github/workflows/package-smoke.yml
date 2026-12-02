@@ -92,6 +92,9 @@ jobs:
           grep -qF 'g-btn--primary g-btn--lg" href="/watch/live/"><i' smoke/dist/events/relative-join/index.html
           grep -qF 'href="zoommtg://zoom.us/join?confno=123"><i' smoke/dist/events/app-link-join/index.html
           grep -qF '"url":"https://example.com/meet/upper"' smoke/dist/events/uppercase-join/index.html
+          grep -qF '"url":"https://example.com/meet/protocol-relative"' smoke/dist/events/protocol-relative-join/index.html
+          grep -qxF 'CONFERENCE;VALUE=URI:https://example.com/meet/protocol-relative' /tmp/unfolded.ics
+          if grep -q 'fa-video' smoke/dist/events/null-join/index.html; then echo "a bare joinUrl: rendered a button"; exit 1; fi
           grep -qF '"url":"https://example.com/events/app-link-join/"' smoke/dist/events/app-link-join/index.html
           grep -qxF 'CONFERENCE;VALUE=URI:zoommtg://zoom.us/join?confno=123' /tmp/unfolded.ics
           grep -qF '"url":"https://example.com/watch/live/"' smoke/dist/events/relative-join/index.html
@@ -172,6 +175,8 @@ jobs:
           check_bad '"JaVaScript:alert(1)"' 'uses a scheme that is not allowed'
           check_bad '"data:text/html,x"' 'uses a scheme that is not allowed'
           check_bad '"meet.google.com/abc-defg"' 'is not a full link'
+          check_bad '"meet.example.com:8443/room"' 'is not a full link'
+          check_bad '"https://zoom.us/j/123 (passcode 456)"' 'has a space'
           check_bad '"https://example.com/a\nb"' 'has a line break'
           rm src/content/events/zz-bad-join.md
       - name: Route opt-outs build
