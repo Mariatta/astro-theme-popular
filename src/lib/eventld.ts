@@ -3,6 +3,7 @@
  *  Astro implementations must agree on every vector. */
 
 import { dayKey, eventLastDay, isMultiDay } from './eventdates';
+import { absoluteUrl } from './url';
 
 /** Parse an event `time` free-text field to event-local "HH:MM", or null.
  *  Leading token only: "6:00 PM · doors 5:30" -> "18:00"; "doors 5:30" -> null. */
@@ -72,6 +73,20 @@ export interface EventLdInput {
 export function publishedJoinUrl(e: { joinUrl?: string; planning?: boolean; cancelled?: boolean }): string | undefined {
   if (e.planning || e.cancelled) return undefined;
   return e.joinUrl || undefined;
+}
+
+/** A published join link as written into the feed and the JSON-LD: a link to
+ *  the site itself becomes absolute, anything already absolute (`http...`,
+ *  `//...`) is left exactly as written. Same rule as Hugo's abs-url.html, and
+ *  no `new URL()` on a full link, so a typo there cannot fail the build. */
+export function absoluteJoinUrl(url: string, origin: URL | string): string {
+  return url.startsWith('http') || url.startsWith('//') ? url : absoluteUrl(url, origin);
+}
+
+/** The "Join online" label: the site's `joinOnline` string, or English for a
+ *  config written before that key existed. */
+export function joinLabel(strings: Record<string, string>): string {
+  return strings.joinOnline ?? 'Join online';
 }
 
 export function buildEventLd(i: EventLdInput): Record<string, any> {

@@ -312,14 +312,15 @@ so the JSON-LD `eventStatus` and `.ics` `STATUS` are unchanged. The one thing
 ## Join links (Tier 3)
 
 `joinUrl` is an event's online meeting link. Both sides publish it in the same
-four places, and withhold it from all four while `planning = true` (filled in
-early, like `rsvp`) or `cancelled = true` (nothing to join):
+five places, and withhold it from all five while `planning = true` or
+`cancelled = true` (nothing to join). Withholding covers the built site only:
+the content file itself is as public as the repository it lives in.
 
 | Where | What |
 |---|---|
 | Event page | "Join online" button (i18n `joinOnline`), next to the RSVP button; `primary` when there is no RSVP button, `outline` beside one |
 | `.ics` DESCRIPTION | a `Join online: <url>` line, after the description and before `checkin` |
-| `.ics` LOCATION | the URL, only when the event has no venue (no `venueRef` page and no `venue`) |
+| `.ics` LOCATION | the URL, only when the event has no venue (no `venueRef` page and no `venue`; a `venueRef` matching no page falls back to `venue`) |
 | `.ics` CONFERENCE | `CONFERENCE;VALUE=URI:<url>` (RFC 7986; few clients render it) |
 | JSON-LD | `VirtualLocation.url` when `online = true`, ahead of `rsvp` and the permalink |
 
@@ -327,11 +328,16 @@ The button is not hidden for past events: a one-day event counts as past from
 the start of its day, which would hide it on the day it is needed. Not on the
 event row, the home page "Next meetup" or `llms.txt`.
 
-The withholding rule lives in one place per side: `publishedJoinUrl()` in
-Astro's `lib/eventld.ts`, and the same `planning`/`cancelled` condition in
-Hugo's `events/single.html`, `events/list.calendar.ics` and
-`partials/jsonld-event.html`. Astro falls back to "Join online" when a site's
-`STRINGS` predates the `joinOnline` key; Hugo gets it from the theme's
+The withholding rule is one helper in Astro, `publishedJoinUrl()` in
+`lib/eventld.ts`, and the same `planning`/`cancelled` condition repeated in
+three Hugo templates: `events/single.html`, `events/list.calendar.ics` and
+`partials/jsonld-event.html`. The feed and JSON-LD make a join link on the
+site itself absolute, so it works from a calendar app, and leave a full URL
+(`http...`, `//...`) exactly as written: Hugo's `abs-url.html`, Astro's
+`absoluteJoinUrl()`, which never runs `new URL()` on a full link, so a typo
+there cannot fail the build; the button uses the relative-href helpers. Astro's
+`joinLabel()`, next to `publishedJoinUrl()`, falls back to "Join online" when
+a site's `STRINGS` predates the `joinOnline` key; Hugo gets it from the theme's
 `i18n/en.toml`.
 
 **It is public, by design and in the docs.** The page, the feed (fetchable by

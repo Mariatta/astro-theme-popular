@@ -1,6 +1,6 @@
 ---
 import { SITE, STRINGS } from '../../config';
-import { buildEventLd, jsonld, publishedJoinUrl } from '../../lib/eventld';
+import { buildEventLd, jsonld, publishedJoinUrl, absoluteJoinUrl, joinLabel as joinLabelFor } from '../../lib/eventld';
 import { withBase, absoluteUrl } from '../../lib/url';
 import { render } from 'astro:content';
 import { safeCollection } from '../../lib/collections';
@@ -70,8 +70,7 @@ const talkGroups = scheduled
    cancelled event too); see publishedJoinUrl. */
 const rsvp = d.planning ? undefined : d.rsvp;
 const joinUrl = publishedJoinUrl(d);
-/* Fallback for configs written before the joinOnline string existed. */
-const joinLabel = (STRINGS as Record<string, string>).joinOnline ?? 'Join online';
+const joinLabel = joinLabelFor(STRINGS as Record<string, string>);
 
 /* schema.org/Event JSON-LD (see lib/eventld; contract in PARITY.md). */
 const siteUrl = absoluteUrl('/', Astro.site ?? Astro.url);
@@ -89,7 +88,7 @@ const eventLd = jsonld(buildEventLd({
   cost: (d as any).cost,
   image: d.image ? absoluteUrl(d.image, Astro.site ?? Astro.url) : undefined,
   rsvp: d.rsvp,
-  joinUrl,
+  joinUrl: joinUrl ? absoluteJoinUrl(joinUrl, Astro.site ?? Astro.url) : undefined,
   permalink,
   siteUrl,
   siteTitle: SITE.title,

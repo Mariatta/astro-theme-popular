@@ -21,13 +21,21 @@ Releases) or subscribe to the releases feed
   carries the link into subscribers' calendars: in the description, as the
   location when there is no physical venue, and as an RFC 7986 `CONFERENCE`
   property. With `online = true`, the JSON-LD virtual location points at it.
-  Like `rsvp`, it stays hidden everywhere while `planning = true`, and a
-  cancelled event never shows it. **The link is public:** anyone can read it
-  on the page, in the feed, and in the content file, so the docs say when to
-  use a protected meeting or send the link privately instead.
+  While `planning = true` the built site leaves it out, and a cancelled
+  event never shows it. **The link is public:** anyone can read it on the
+  page, in the feed, and in the content file (on a public repository, from
+  the moment it is committed, planning or not), so the docs say when to use
+  a protected meeting or send the link privately instead.
   New string `joinOnline` ("Join online"); Astro sites with their own
   `STRINGS` can add it to translate the label, and fall back to English
   until they do.
+
+### Fixed
+
+- **Hugo: the calendar feed keeps the venue when `venueRef` matches no venue
+  page.** An event whose `venueRef` pointed at a missing venue page got no
+  `LOCATION` in the feed, even with a flat `venue` set. It now falls back to
+  `venue`, as the event page and the Astro feed already did.
 
 ## [0.15.0] - 2026-11-27
 

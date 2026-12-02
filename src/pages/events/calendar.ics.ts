@@ -3,7 +3,7 @@ import { getCollection } from 'astro:content';
 import { buildIcs } from '../../lib/ical';
 import { absoluteUrl } from '../../lib/url';
 import { eventLastDay } from '../../lib/eventdates';
-import { publishedJoinUrl } from '../../lib/eventld';
+import { publishedJoinUrl, joinLabel, absoluteJoinUrl } from '../../lib/eventld';
 import { SITE, STRINGS } from '../../config';
 
 /* iCalendar feed: upcoming events plus the last 90 days. Mirrors the Hugo
@@ -19,6 +19,7 @@ export const GET: APIRoute = async ({ site }) => {
   const dtstamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const body = buildIcs(
     events.map((e) => {
+      const joinUrl = publishedJoinUrl(e.data);
       const v = e.data.venueRef ? venues.find((x) => x.id === e.data.venueRef) : undefined;
       return {
         title: e.data.title,
@@ -28,12 +29,13 @@ export const GET: APIRoute = async ({ site }) => {
         description: (e.data.description ?? '').trim(),
         checkin: e.data.checkin,
         cancelled: e.data.cancelled,
-        joinUrl: publishedJoinUrl(e.data),
+        // A join link on the site itself goes absolute, to work from a calendar app.
+        joinUrl: joinUrl ? absoluteJoinUrl(joinUrl, origin) : undefined,
         venue: v ? { name: v.data.title, address: v.data.address } : (e.data.venue ? { name: e.data.venue } : undefined),
         permalink: absoluteUrl(`/events/${e.id}/`, origin),
       };
     }),
-    { siteTitle: SITE.title, dtstamp, durationMinutes: duration, joinLabel: (STRINGS as Record<string, string>).joinOnline ?? 'Join online' },
+    { siteTitle: SITE.title, dtstamp, durationMinutes: duration, joinLabel: joinLabel(STRINGS as Record<string, string>) },
   );
   return new Response(body, { headers: { 'Content-Type': 'text/calendar; charset=utf-8' } });
 };
