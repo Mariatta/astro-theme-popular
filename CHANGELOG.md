@@ -40,6 +40,10 @@ Releases) or subscribe to the releases feed
   page.** An event whose `venueRef` pointed at a missing venue page got no
   `LOCATION` in the feed, even with a flat `venue` set. It now falls back to
   `venue`, as the event page and the Astro feed already did.
+- **The calendar feed keeps a flat venue's address.** An event with `venue`
+  and `address` (and no venue page) showed both on the event page, but the
+  feed's `LOCATION` carried only the venue name. It now carries the address
+  too, as it already did for a venue page.
 - **A planning event's RSVP link no longer reaches the JSON-LD.** The page
   hid the RSVP button while `planning = true`, but an online event's
   `VirtualLocation` still pointed at the `rsvp` link. It now points at the
