@@ -23,13 +23,15 @@ Releases) or subscribe to the releases feed
   property. With `online = true`, the JSON-LD virtual location points at it
   when it is a web link; app links (`zoommtg:`, `msteams:`) stay on the page
   and in the feed. A link with neither a scheme nor a leading `/`, a link
-  with a space, a link split over two lines, or a `javascript:`, `data:` or
-  `vbscript:` link stops the build with a message.
+  with a space, an invisible character or a backslash, a link split over two
+  lines, or a `javascript:`, `data:` or `vbscript:` link stops the build
+  with a message.
   While `planning = true` the built site leaves it out, and a cancelled
   event never shows it. **The link is public:** anyone can read it on the
   page, in the feed, and in the content file (on a public repository, from
-  the moment it is committed, planning or not), so the docs say when to use
-  a protected meeting or send the link privately instead.
+  the moment it is committed, planning or not), so the docs (Content model,
+  "Online events and join links") say when to use a protected meeting or
+  send the link privately instead.
   New string `joinOnline` ("Join online"); Astro sites with their own
   `STRINGS` can add it to translate the label, and fall back to English
   until they do.

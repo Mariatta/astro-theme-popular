@@ -242,6 +242,10 @@ Keep the two copies in step. `package-smoke.yml` builds
   in every config (`src/config.ts` + all `demos/*/popular.config.ts`) and use
   `STRINGS.key`; add the same key to hugo-theme-popular's `i18n/en.toml`
   (the key sets must match, see PARITY.md).
+  One deliberate exception: `joinLabel()` in `lib/eventld.ts` falls back to
+  "Join online" when a site's `STRINGS` predates the `joinOnline` key, so an
+  older config never renders an empty button. A new key otherwise gets no
+  fallback: add it to every config instead.
 - Dates: always `toLocaleDateString(SITE.locale, ...)`, never a hardcoded
   `'en-US'`. `SITE.locale` also drives `<html lang>`.
 - Shared JS must stay language-free; pass text via `data-*` attributes on
