@@ -9,6 +9,17 @@
       "type": "string",
       "format": "date-time"
     },
+    "endDate": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "draft": {
       "default": false,
       "type": "boolean"
@@ -65,6 +76,9 @@
     "rsvp": {
       "type": "string"
     },
+    "joinUrl": {
+      "type": "string"
+    },
     "meetupUrl": {
       "type": "string"
     },
@@ -107,6 +121,20 @@
             "type": "string"
           },
           "speaker": {
+            "type": "string"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "time": {
             "type": "string"
           },
           "recording": {

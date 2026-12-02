@@ -81,6 +81,13 @@ jobs:
           # iCal feed: valid, UID absolute, floating DTSTART
           python3 scripts/check-ics.py smoke/dist
           grep -q 'BEGIN:VCALENDAR' smoke/dist/events/calendar.ics
+          # Join links: button + feed + JSON-LD when published, nowhere while planning
+          grep -q 'fa-video' smoke/dist/events/online-join/index.html
+          grep -qF '"url":"https://example.com/meet/online-join?pwd=a,b;c"' smoke/dist/events/online-join/index.html
+          tr -d '\r' < smoke/dist/events/calendar.ics | sed -e ':a' -e 'N' -e '$!ba' -e 's/\n //g' > /tmp/unfolded.ics
+          grep -qxF 'CONFERENCE;VALUE=URI:https://example.com/meet/online-join?pwd=a,b;c' /tmp/unfolded.ics
+          grep -qxF 'LOCATION:https://example.com/meet/online-join?pwd=a\,b\;c' /tmp/unfolded.ics
+          if grep -rq 'withheld-while-planning' smoke/dist; then echo "planning joinUrl leaked"; exit 1; fi
           # Notice banner (§5): rendered above header, inline markdown applied,
           # optional link present
           grep -q 'class="g-notice" role="status"' smoke/dist/index.html

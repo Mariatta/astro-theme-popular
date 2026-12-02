@@ -49,12 +49,13 @@ export interface IcsEvent {
   checkin?: string;
   cancelled?: boolean;
   venue?: { name: string; address?: string };
+  joinUrl?: string; // already filtered through publishedJoinUrl()
   permalink: string;
 }
 
 export function buildIcs(
   events: IcsEvent[],
-  opts: { siteTitle: string; dtstamp: string; durationMinutes: number },
+  opts: { siteTitle: string; dtstamp: string; durationMinutes: number; joinLabel: string },
 ): string {
   const L: string[] = [];
   L.push(fold('BEGIN:VCALENDAR'));
@@ -90,15 +91,21 @@ export function buildIcs(
       L.push(fold(`DTSTART;VALUE=DATE:${ymd(e.date)}`));
     }
     L.push(fold(`SUMMARY:${icsEscape(e.title)}`));
-    if (e.venue) {
-      const loc = e.venue.address ? `${e.venue.name}, ${e.venue.address}` : e.venue.name;
-      L.push(fold(`LOCATION:${icsEscape(loc)}`));
-    }
+    /* joinUrl: the online meeting link. The feed is public, so anyone with
+       its URL can read the link. With no physical venue it is also the
+       LOCATION, the field calendar apps make clickable most reliably.
+       CONFERENCE is RFC 7986; few clients show it. */
+    const loc = e.venue
+      ? (e.venue.address ? `${e.venue.name}, ${e.venue.address}` : e.venue.name)
+      : e.joinUrl;
+    if (loc) L.push(fold(`LOCATION:${icsEscape(loc)}`));
     let desc = (e.description ?? '').trim();
+    if (e.joinUrl) desc = `${desc}\n${opts.joinLabel}: ${e.joinUrl}`;
     if (e.checkin) desc = `${desc}\n${e.checkin}`;
     desc = `${desc}\n${e.permalink}`;
     L.push(fold(`DESCRIPTION:${icsEscape(desc)}`));
     L.push(fold(`URL:${e.permalink}`));
+    if (e.joinUrl) L.push(fold(`CONFERENCE;VALUE=URI:${e.joinUrl}`));
     L.push(fold(`STATUS:${e.cancelled ? 'CANCELLED' : 'CONFIRMED'}`));
     L.push(fold('END:VEVENT'));
   }

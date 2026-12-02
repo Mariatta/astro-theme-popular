@@ -64,6 +64,7 @@ const events = defineCollection({
     checkin: z.string().optional(), // e.g. "Bring your registration email (print or phone) and photo ID."
     venueNotes: z.string().optional(), // e.g. "Buzz 204 at the side door."; overrides the venue page's notes
     rsvp: z.string().optional(),
+    joinUrl: z.string().optional(), // online meeting link: page button + calendar feed; PUBLIC (PARITY.md, "Join links")
     meetupUrl: z.string().optional(), // metadata convention; the theme renders no external links on event rows
     cancelled: z.boolean().default(false), // EventCancelled JSON-LD + visible badge
     online: z.boolean().default(false), // OnlineEventAttendanceMode + VirtualLocation

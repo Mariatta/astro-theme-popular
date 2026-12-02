@@ -3,7 +3,8 @@ import { getCollection } from 'astro:content';
 import { buildIcs } from '../../lib/ical';
 import { absoluteUrl } from '../../lib/url';
 import { eventLastDay } from '../../lib/eventdates';
-import { SITE } from '../../config';
+import { publishedJoinUrl } from '../../lib/eventld';
+import { SITE, STRINGS } from '../../config';
 
 /* iCalendar feed: upcoming events plus the last 90 days. Mirrors the Hugo
    events/list.calendar.ics template. */
@@ -27,11 +28,12 @@ export const GET: APIRoute = async ({ site }) => {
         description: (e.data.description ?? '').trim(),
         checkin: e.data.checkin,
         cancelled: e.data.cancelled,
+        joinUrl: publishedJoinUrl(e.data),
         venue: v ? { name: v.data.title, address: v.data.address } : (e.data.venue ? { name: e.data.venue } : undefined),
         permalink: absoluteUrl(`/events/${e.id}/`, origin),
       };
     }),
-    { siteTitle: SITE.title, dtstamp, durationMinutes: duration },
+    { siteTitle: SITE.title, dtstamp, durationMinutes: duration, joinLabel: (STRINGS as Record<string, string>).joinOnline ?? 'Join online' },
   );
   return new Response(body, { headers: { 'Content-Type': 'text/calendar; charset=utf-8' } });
 };

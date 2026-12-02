@@ -1,6 +1,6 @@
 ---
 import { SITE, STRINGS } from '../../config';
-import { buildEventLd, jsonld } from '../../lib/eventld';
+import { buildEventLd, jsonld, publishedJoinUrl } from '../../lib/eventld';
 import { withBase, absoluteUrl } from '../../lib/url';
 import { render } from 'astro:content';
 import { safeCollection } from '../../lib/collections';
@@ -66,6 +66,13 @@ const talkGroups = scheduled
     ].filter((group) => group.talks.length > 0)
   : [{ heading: '', talks }];
 
+/* RSVP and join links, held back while planning (and the join link for a
+   cancelled event too); see publishedJoinUrl. */
+const rsvp = d.planning ? undefined : d.rsvp;
+const joinUrl = publishedJoinUrl(d);
+/* Fallback for configs written before the joinOnline string existed. */
+const joinLabel = (STRINGS as Record<string, string>).joinOnline ?? 'Join online';
+
 /* schema.org/Event JSON-LD (see lib/eventld; contract in PARITY.md). */
 const siteUrl = absoluteUrl('/', Astro.site ?? Astro.url);
 const permalink = absoluteUrl(`/events/${event.id}/`, Astro.site ?? Astro.url);
@@ -82,6 +89,7 @@ const eventLd = jsonld(buildEventLd({
   cost: (d as any).cost,
   image: d.image ? absoluteUrl(d.image, Astro.site ?? Astro.url) : undefined,
   rsvp: d.rsvp,
+  joinUrl,
   permalink,
   siteUrl,
   siteTitle: SITE.title,
@@ -163,10 +171,14 @@ const eventLd = jsonld(buildEventLd({
         </>
       )}
 
-      {/* An event still being planned takes no RSVPs yet, even with `rsvp` set. */}
-      {!d.planning && d.rsvp && (
-        <div class="g-row" style="margin-top:var(--space-4)">
-          <a class="g-btn g-btn--primary g-btn--lg" href={withBase(d.rsvp)}><i class="fa-solid fa-calendar" aria-hidden="true"></i> {STRINGS.rsvpExternal}</a>
+      {/* An event still being planned takes no RSVPs yet, even with `rsvp` set,
+          and does not publish its `joinUrl` either. A cancelled event has
+          nothing to join. The join link is public once rendered: see the
+          `joinUrl` warning in PARITY.md. */}
+      {(rsvp || joinUrl) && (
+        <div class="g-row" style="margin-top:var(--space-4);gap:var(--space-2)">
+          {rsvp && <a class="g-btn g-btn--primary g-btn--lg" href={withBase(rsvp)}><i class="fa-solid fa-calendar" aria-hidden="true"></i> {STRINGS.rsvpExternal}</a>}
+          {joinUrl && <a class={`g-btn ${rsvp ? 'g-btn--outline' : 'g-btn--primary'} g-btn--lg`} href={withBase(joinUrl)} rel="noopener" target="_blank"><i class="fa-solid fa-video" aria-hidden="true"></i> {joinLabel}</a>}
         </div>
       )}
      </div>

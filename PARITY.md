@@ -232,7 +232,7 @@ Front-matter fields must accept the same names on both sides
 
 - **blog**: `title, date, author, authors[], guestAuthors[{name,title,photo,bio,website,social[]}], description, image, tags[], speaker{name,title,photo,bio}`
 - **authors**: `title, role, photo, bio, website, social[{label,icon,url}]`
-- **events**: `title, date (event start), endDate (last day of a multi-day event, inclusive; the upcoming/past pivot when set, see "Multi-day events" below), description, image, tags[], time, venue, venueWanted, planning (event state badges, below), address, venueRef (venues slug; wins over flat venue fields), checkin, venueNotes (overrides the venue page's notes), speaker (one-liner fallback), speakers[] (speaker slugs), rsvp, meetupUrl (metadata only; not rendered), recording, slides, talks[{title, speaker, recording, slides, date, time}] (§3; talks[] wins over event-level recording/slides)`
+- **events**: `title, date (event start), endDate (last day of a multi-day event, inclusive; the upcoming/past pivot when set, see "Multi-day events" below), description, image, tags[], time, venue, venueWanted, planning (event state badges, below), address, venueRef (venues slug; wins over flat venue fields), checkin, venueNotes (overrides the venue page's notes), speaker (one-liner fallback), speakers[] (speaker slugs), rsvp, joinUrl (online meeting link; public, see "Join links" below), meetupUrl (metadata only; not rendered), recording, slides, talks[{title, speaker, recording, slides, date, time}] (§3; talks[] wins over event-level recording/slides)`
 - **speakers**: `title, role, photo, bio, website, social[{label,icon,url}]` (same shape as authors)
 - **venues**: `title, address, photo, notes (arrival notes, inherited by events), accessibility, website`
 - **organizers**: `title, weight, role, photo, description, social[{label,icon,url}]`
@@ -305,8 +305,39 @@ that one is also inferred from a missing venue. It additionally suppresses the
 RSVP button in all three places one is rendered (event row, event page, home
 page "Next meetup"), so `rsvp` can be filled in early and stays hidden until
 the flag comes off. The event page repeats Cancelled and Planning next to the
-`<h1>`. Presentation only: it changes no JSON-LD and no `.ics` output, since
-schema.org has no equivalent status.
+`<h1>`. The badge is presentation only: schema.org has no equivalent status,
+so the JSON-LD `eventStatus` and `.ics` `STATUS` are unchanged. The one thing
+`planning` does withhold from both is `joinUrl` (next section).
+
+## Join links (Tier 3)
+
+`joinUrl` is an event's online meeting link. Both sides publish it in the same
+four places, and withhold it from all four while `planning = true` (filled in
+early, like `rsvp`) or `cancelled = true` (nothing to join):
+
+| Where | What |
+|---|---|
+| Event page | "Join online" button (i18n `joinOnline`), next to the RSVP button; `primary` when there is no RSVP button, `outline` beside one |
+| `.ics` DESCRIPTION | a `Join online: <url>` line, after the description and before `checkin` |
+| `.ics` LOCATION | the URL, only when the event has no venue (no `venueRef` page and no `venue`) |
+| `.ics` CONFERENCE | `CONFERENCE;VALUE=URI:<url>` (RFC 7986; few clients render it) |
+| JSON-LD | `VirtualLocation.url` when `online = true`, ahead of `rsvp` and the permalink |
+
+The button is not hidden for past events: a one-day event counts as past from
+the start of its day, which would hide it on the day it is needed. Not on the
+event row, the home page "Next meetup" or `llms.txt`.
+
+The withholding rule lives in one place per side: `publishedJoinUrl()` in
+Astro's `lib/eventld.ts`, and the same `planning`/`cancelled` condition in
+Hugo's `events/single.html`, `events/list.calendar.ics` and
+`partials/jsonld-event.html`. Astro falls back to "Join online" when a site's
+`STRINGS` predates the `joinOnline` key; Hugo gets it from the theme's
+`i18n/en.toml`.
+
+**It is public, by design and in the docs.** The page, the feed (fetchable by
+anyone and cached by calendar services), search engines, and the content file
+(and git history in a public repo) all expose it. The content-model docs carry
+a warning callout to that effect; keep it whenever this behaviour changes.
 
 ## Multi-day events (Tier 2)
 
@@ -528,7 +559,7 @@ Rules that keep the two in step:
 - **Every URL a template writes by hand goes through a helper.** That includes
   paths built from content ids (`/events/{id}/`), adopter-authored config values
   (nav, CTAs, socials, footer links) and content front matter (`image`, `photo`,
-  `logo`, `rsvp`, `website`). The helpers pass external URLs, `mailto:`, `tel:`
+  `logo`, `rsvp`, `joinUrl`, `website`). The helpers pass external URLs, `mailto:`, `tel:`
   and `#fragment` through untouched, so applying one is never wrong.
 - **Both leading-slash and bare paths must work.** The content model is shared,
   so `/images/x.png` (Astro's convention) and `images/x.png` (Hugo's) appear in

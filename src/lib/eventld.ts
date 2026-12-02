@@ -55,12 +55,23 @@ export interface EventLdInput {
   cost?: string;
   image?: string;
   rsvp?: string;
+  joinUrl?: string; // already filtered through publishedJoinUrl()
   permalink: string;
   siteUrl: string;
   siteTitle: string;
   defaultCurrency: string;
   venue?: { name: string; address?: string };
   performers?: string[];
+}
+
+/** An event's join link, or undefined while it must stay unpublished: a
+ *  `planning` event (filled in early, like `rsvp`) or a cancelled one. The
+ *  event page, the calendar feed and the JSON-LD all go through this, so they
+ *  agree. Mirrors the Hugo templates. Once published the link is public: see
+ *  PARITY.md, "Join links". */
+export function publishedJoinUrl(e: { joinUrl?: string; planning?: boolean; cancelled?: boolean }): string | undefined {
+  if (e.planning || e.cancelled) return undefined;
+  return e.joinUrl || undefined;
 }
 
 export function buildEventLd(i: EventLdInput): Record<string, any> {
@@ -80,7 +91,7 @@ export function buildEventLd(i: EventLdInput): Record<string, any> {
   const desc = (i.description ?? '').trim();
   if (desc) ld.description = desc.length > 300 ? desc.slice(0, 299) + '…' : desc;
   if (i.online) {
-    ld.location = { '@type': 'VirtualLocation', url: i.rsvp || i.permalink };
+    ld.location = { '@type': 'VirtualLocation', url: i.joinUrl || i.rsvp || i.permalink };
   } else if (i.venue) {
     ld.location = { '@type': 'Place', name: i.venue.name };
     if (i.venue.address) ld.location.address = i.venue.address;

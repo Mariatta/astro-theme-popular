@@ -12,6 +12,23 @@ To hear about new releases: watch either repo on GitHub (Watch → Custom →
 Releases) or subscribe to the releases feed
 (`https://github.com/Mariatta/hugo-theme-popular/releases.atom`).
 
+## [Unreleased]
+
+### Added
+
+- **A join link for online events.** An event can set `joinUrl`, its meeting
+  link. The event page gets a "Join online" button, and the calendar feed
+  carries the link into subscribers' calendars: in the description, as the
+  location when there is no physical venue, and as an RFC 7986 `CONFERENCE`
+  property. With `online = true`, the JSON-LD virtual location points at it.
+  Like `rsvp`, it stays hidden everywhere while `planning = true`, and a
+  cancelled event never shows it. **The link is public:** anyone can read it
+  on the page, in the feed, and in the content file, so the docs say when to
+  use a protected meeting or send the link privately instead.
+  New string `joinOnline` ("Join online"); Astro sites with their own
+  `STRINGS` can add it to translate the label, and fall back to English
+  until they do.
+
 ## [0.15.0] - 2026-11-27
 
 ### Added
