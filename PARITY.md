@@ -324,7 +324,7 @@ the content file itself is as public as the repository it lives in.
 |---|---|
 | Event page | "Join online" button (i18n `joinOnline`), next to the RSVP button; `primary` when there is no RSVP button, `outline` beside one; a new tab (`rel="noopener" target="_blank"`) only for a web link (`http(s):` or `//`, which the JSON-LD also takes once it has `https:`), never for an app link (it would leave an empty tab) or a path on the site |
 | `.ics` DESCRIPTION | a `Join online: <url>` line, after the description and before `checkin` |
-| `.ics` LOCATION | the URL, only when the event has no venue (no `venueRef` page and no `venue`; a `venueRef` matching no page falls back to `venue`) |
+| `.ics` LOCATION | the URL, only when the event has no venue and no address (no `venueRef` page, no `venue` and no `address`; a `venueRef` matching no page falls back to `venue`, and an `address` with no `venue` is the location on its own) |
 | `.ics` CONFERENCE | `CONFERENCE;VALUE=URI:<url>` (RFC 7986; few clients render it) |
 | JSON-LD | `VirtualLocation.url` when `online = true` and the absolute link is a web link (`http:`/`https:`, any case, written with the scheme lowercased; a path on the site and a `//` link, given `https:`, count), ahead of `rsvp` and the permalink; an app link stays out, since schema.org wants a web URL |
 

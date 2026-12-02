@@ -96,6 +96,7 @@ jobs:
           grep -qxF 'CONFERENCE;VALUE=URI:https://example.com/meet/protocol-relative' /tmp/unfolded.ics
           # A flat venue keeps its address in the feed.
           grep -qxF 'LOCATION:Flat Hall\, 1 Example Street' /tmp/unfolded.ics
+          grep -qxF 'LOCATION:9 Hybrid Road' /tmp/unfolded.ics
           test -f smoke/dist/events/null-join/index.html
           if grep -q 'fa-video' smoke/dist/events/null-join/index.html; then echo "a bare joinUrl: rendered a button"; exit 1; fi
           grep -qF '"url":"https://example.com/events/app-link-join/"' smoke/dist/events/app-link-join/index.html

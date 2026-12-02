@@ -31,7 +31,7 @@ export const GET: APIRoute = async ({ site }) => {
         cancelled: e.data.cancelled,
         // A join link on the site itself goes absolute, to work from a calendar app.
         joinUrl: joinUrl ? absoluteJoinUrl(joinUrl, origin) : undefined,
-        venue: v ? { name: v.data.title, address: v.data.address } : (e.data.venue ? { name: e.data.venue, address: e.data.address } : undefined),
+        venue: v ? { name: v.data.title, address: v.data.address } : (e.data.venue ? { name: e.data.venue, address: e.data.address } : e.data.address ? { name: e.data.address } : undefined),
         permalink: absoluteUrl(`/events/${e.id}/`, origin),
       };
     }),

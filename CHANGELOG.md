@@ -49,7 +49,8 @@ Releases) or subscribe to the releases feed
 - **The calendar feed keeps a flat venue's address.** An event with `venue`
   and `address` (and no venue page) showed both on the event page, but the
   feed's `LOCATION` carried only the venue name. It now carries the address
-  too, as it already did for a venue page.
+  too, as it already did for a venue page. An address with no venue name is
+  the location on its own, so a hybrid event no longer looks online only.
 - **A planning event's RSVP link no longer reaches the JSON-LD.** The page
   hid the RSVP button while `planning = true`, but an online event's
   `VirtualLocation` still pointed at the `rsvp` link. It now points at the
