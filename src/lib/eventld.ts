@@ -75,12 +75,25 @@ export function publishedJoinUrl(e: { joinUrl?: string; planning?: boolean; canc
   return e.joinUrl || undefined;
 }
 
-/** A published join link as written into the feed and the JSON-LD: a link to
- *  the site itself becomes absolute, anything already absolute (`http...`,
- *  `//...`) is left exactly as written. Same rule as Hugo's abs-url.html, and
- *  no `new URL()` on a full link, so a typo there cannot fail the build. */
+/** True for a full link: any `scheme:` (https:, zoommtg:, msteams:, tel:) or
+ *  `//...`. Anything else is a path on the site. */
+export function isFullJoinUrl(url: string): boolean {
+  return /^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith('//');
+}
+
+/** True for an http: or https: link, in any case. The JSON-LD takes only
+ *  these (schema.org wants a web URL), and the event page opens them, and
+ *  `//` links, in a new tab; an app link like zoommtg: stays in the same tab,
+ *  or it would leave an empty one behind. Mirrors Hugo's published-join-url.html. */
+export function isWebJoinUrl(url: string): boolean {
+  return /^https?:/i.test(url);
+}
+
+/** A published join link as written into the feed and the JSON-LD: a path on
+ *  the site becomes absolute, a full link is left exactly as written, never
+ *  through `new URL()`. Same rule as Hugo's published-join-url.html. */
 export function absoluteJoinUrl(url: string, origin: URL | string): string {
-  return url.startsWith('http') || url.startsWith('//') ? url : absoluteUrl(url, origin);
+  return isFullJoinUrl(url) ? url : absoluteUrl(url, origin);
 }
 
 /** The "Join online" label: the site's `joinOnline` string, or English for a
@@ -106,7 +119,13 @@ export function buildEventLd(i: EventLdInput): Record<string, any> {
   const desc = (i.description ?? '').trim();
   if (desc) ld.description = desc.length > 300 ? desc.slice(0, 299) + '…' : desc;
   if (i.online) {
-    ld.location = { '@type': 'VirtualLocation', url: i.joinUrl || i.rsvp || i.permalink };
+    /* A join link only when it is a web link: schema.org wants one here, so an
+       app link (zoommtg:) stays on the page and in the feed. The scheme is
+       lowercased (HTTPS: reads as https:), the rest kept as written. */
+    const webJoinUrl = i.joinUrl && isWebJoinUrl(i.joinUrl)
+      ? i.joinUrl.replace(/^https?:/i, (scheme) => scheme.toLowerCase())
+      : undefined;
+    ld.location = { '@type': 'VirtualLocation', url: webJoinUrl || i.rsvp || i.permalink };
   } else if (i.venue) {
     ld.location = { '@type': 'Place', name: i.venue.name };
     if (i.venue.address) ld.location.address = i.venue.address;

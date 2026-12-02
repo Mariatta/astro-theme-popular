@@ -1,6 +1,6 @@
 ---
 import { SITE, STRINGS } from 'popular:config';
-import { buildEventLd, jsonld, publishedJoinUrl, absoluteJoinUrl, joinLabel as joinLabelFor } from '../../lib/eventld';
+import { buildEventLd, jsonld, publishedJoinUrl, absoluteJoinUrl, isWebJoinUrl, joinLabel as joinLabelFor } from '../../lib/eventld';
 import { withBase, absoluteUrl } from '../../lib/url';
 import { render } from 'astro:content';
 import { safeCollection } from '../../lib/collections';
@@ -172,12 +172,13 @@ const eventLd = jsonld(buildEventLd({
 
       {/* An event still being planned takes no RSVPs yet, even with `rsvp` set,
           and does not publish its `joinUrl` either. A cancelled event has
-          nothing to join. The join link is public once rendered: see the
-          `joinUrl` warning in PARITY.md. */}
+          nothing to join. A web join link opens in a new tab; a path on this
+          site or an app link in the same one. The join link is public once rendered: see
+          the `joinUrl` warning in PARITY.md. */}
       {(rsvp || joinUrl) && (
         <div class="g-row" style="margin-top:var(--space-4);gap:var(--space-2)">
           {rsvp && <a class="g-btn g-btn--primary g-btn--lg" href={withBase(rsvp)}><i class="fa-solid fa-calendar" aria-hidden="true"></i> {STRINGS.rsvpExternal}</a>}
-          {joinUrl && <a class={`g-btn ${rsvp ? 'g-btn--outline' : 'g-btn--primary'} g-btn--lg`} href={withBase(joinUrl)} rel="noopener" target="_blank"><i class="fa-solid fa-video" aria-hidden="true"></i> {joinLabel}</a>}
+          {joinUrl && <a class={`g-btn ${rsvp ? 'g-btn--outline' : 'g-btn--primary'} g-btn--lg`} href={withBase(joinUrl)} {...(isWebJoinUrl(joinUrl) || joinUrl.startsWith('//') ? { rel: 'noopener', target: '_blank' } : {})}><i class="fa-solid fa-video" aria-hidden="true"></i> {joinLabel}</a>}
         </div>
       )}
      </div>

@@ -89,7 +89,11 @@ jobs:
           grep -qxF 'LOCATION:https://example.com/meet/online-join?pwd=a\,b\;c' /tmp/unfolded.ics
           grep -qF 'Join online: https://example.com/meet/online-join?pwd=a\,b\;c' /tmp/unfolded.ics
           grep -qxF 'CONFERENCE;VALUE=URI:https://example.com/watch/live/' /tmp/unfolded.ics
-          grep -qF 'g-btn--primary g-btn--lg" href="/watch/live/"' smoke/dist/events/relative-join/index.html
+          grep -qF 'g-btn--primary g-btn--lg" href="/watch/live/"><i' smoke/dist/events/relative-join/index.html
+          grep -qF 'href="zoommtg://zoom.us/join?confno=123"><i' smoke/dist/events/app-link-join/index.html
+          grep -qF '"url":"https://example.com/meet/upper"' smoke/dist/events/uppercase-join/index.html
+          grep -qF '"url":"https://example.com/events/app-link-join/"' smoke/dist/events/app-link-join/index.html
+          grep -qxF 'CONFERENCE;VALUE=URI:zoommtg://zoom.us/join?confno=123' /tmp/unfolded.ics
           grep -qF '"url":"https://example.com/watch/live/"' smoke/dist/events/relative-join/index.html
           if grep -rqE 'withheld-(while-planning|when-cancelled)' smoke/dist; then echo "planning or cancelled joinUrl leaked"; exit 1; fi
           # Notice banner (§5): rendered above header, inline markdown applied,
@@ -153,6 +157,23 @@ jobs:
                        "Jan\u2060\u00a01\u2060\u00a0– Dec\u2060\u00a031"):
               assert span in html, f"event row span missing or breakable: {span!r}"
           PY
+      - name: Bad join links stop the build
+        working-directory: smoke
+        run: |
+          # Each bad joinUrl, even on a planning event, must fail the build
+          # with its message (the joinUrl schema). Mirrors the Hugo step.
+          check_bad () {  # check_bad <joinUrl YAML value> <expected message>
+            printf -- '---\ntitle: "Bad"\ndate: 2099-10-06\nplanning: true\njoinUrl: %s\n---\nx\n' "$1" > src/content/events/zz-bad-join.md
+            if npx astro build --outDir "$RUNNER_TEMP/bad-join-out" > "$RUNNER_TEMP/bad-join.log" 2>&1; then
+              echo "::error::joinUrl $1 built, but must stop the build"; exit 1
+            fi
+            grep -qF "$2" "$RUNNER_TEMP/bad-join.log" || { cat "$RUNNER_TEMP/bad-join.log"; exit 1; }
+          }
+          check_bad '"JaVaScript:alert(1)"' 'uses a scheme that is not allowed'
+          check_bad '"data:text/html,x"' 'uses a scheme that is not allowed'
+          check_bad '"meet.google.com/abc-defg"' 'is not a full link'
+          check_bad '"https://example.com/a\nb"' 'has a line break'
+          rm src/content/events/zz-bad-join.md
       - name: Route opt-outs build
         working-directory: smoke
         run: |

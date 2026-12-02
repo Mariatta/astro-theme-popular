@@ -64,7 +64,17 @@ const events = defineCollection({
     checkin: z.string().optional(), // e.g. "Bring your registration email (print or phone) and photo ID."
     venueNotes: z.string().optional(), // e.g. "Buzz 204 at the side door."; overrides the venue page's notes
     rsvp: z.string().optional(),
-    joinUrl: z.string().optional(), // online meeting link: page button + calendar feed; PUBLIC (PARITY.md, "Join links")
+    // Online meeting link: page button + calendar feed; PUBLIC (PARITY.md,
+    // "Join links"). Same checks as Hugo's published-join-url.html, run while
+    // planning too: one line (a line break would inject lines into the feed),
+    // a full link (any scheme, or //) or a path on the site, and no
+    // javascript:/data:/vbscript:.
+    joinUrl: z.string().trim()
+      // An empty value (a blank to fill in later) means no link, as in Hugo.
+      .refine((url) => url === '' || !/[\r\n]/.test(url), 'joinUrl has a line break; write the link on one line')
+      .refine((url) => url === '' || !/^(javascript|data|vbscript):/i.test(url), 'joinUrl uses a scheme that is not allowed for a link')
+      .refine((url) => url === '' || /^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith('/'), 'joinUrl is not a full link; copy the whole link from your meeting app, starting with https://')
+      .optional(),
     meetupUrl: z.string().optional(), // metadata convention; the theme renders no external links on event rows
     cancelled: z.boolean().default(false), // EventCancelled JSON-LD + visible badge
     online: z.boolean().default(false), // OnlineEventAttendanceMode + VirtualLocation

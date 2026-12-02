@@ -306,8 +306,9 @@ RSVP button in all three places one is rendered (event row, event page, home
 page "Next meetup"), so `rsvp` can be filled in early and stays hidden until
 the flag comes off. The event page repeats Cancelled and Planning next to the
 `<h1>`. The badge is presentation only: schema.org has no equivalent status,
-so the JSON-LD `eventStatus` and `.ics` `STATUS` are unchanged. The one thing
-`planning` does withhold from both is `joinUrl` (next section).
+so the JSON-LD `eventStatus` and `.ics` `STATUS` are unchanged. What `planning`
+does withhold beyond the page is `joinUrl`, from the feed and JSON-LD (next
+section).
 
 ## Join links (Tier 3)
 
@@ -318,24 +319,31 @@ the content file itself is as public as the repository it lives in.
 
 | Where | What |
 |---|---|
-| Event page | "Join online" button (i18n `joinOnline`), next to the RSVP button; `primary` when there is no RSVP button, `outline` beside one |
+| Event page | "Join online" button (i18n `joinOnline`), next to the RSVP button; `primary` when there is no RSVP button, `outline` beside one; a new tab (`rel="noopener" target="_blank"`) only for a web link (`http(s):` or `//`), never for an app link (it would leave an empty tab) or a path on the site |
 | `.ics` DESCRIPTION | a `Join online: <url>` line, after the description and before `checkin` |
 | `.ics` LOCATION | the URL, only when the event has no venue (no `venueRef` page and no `venue`; a `venueRef` matching no page falls back to `venue`) |
 | `.ics` CONFERENCE | `CONFERENCE;VALUE=URI:<url>` (RFC 7986; few clients render it) |
-| JSON-LD | `VirtualLocation.url` when `online = true`, ahead of `rsvp` and the permalink |
+| JSON-LD | `VirtualLocation.url` when `online = true` and the absolute link is a web link (`http:`/`https:`, any case, written with the scheme lowercased; a path on the site counts), ahead of `rsvp` and the permalink; an app link stays out, since schema.org wants a web URL |
 
 The button is not hidden for past events: a one-day event counts as past from
 the start of its day, which would hide it on the day it is needed. Not on the
 event row, the home page "Next meetup" or `llms.txt`.
 
-The withholding rule is one helper in Astro, `publishedJoinUrl()` in
-`lib/eventld.ts`, and the same `planning`/`cancelled` condition repeated in
-three Hugo templates: `events/single.html`, `events/list.calendar.ics` and
-`partials/jsonld-event.html`. The feed and JSON-LD make a join link on the
-site itself absolute, so it works from a calendar app, and leave a full URL
-(`http...`, `//...`) exactly as written: Hugo's `abs-url.html`, Astro's
-`absoluteJoinUrl()`, which never runs `new URL()` on a full link, so a typo
-there cannot fail the build; the button uses the relative-href helpers. Astro's
+One helper per side decides what is published: Hugo's
+`partials/published-join-url.html` (called with `partialCached ... .Path`, so
+its checks report once) and Astro's `publishedJoinUrl()`, `isFullJoinUrl()`,
+`isWebJoinUrl()` and `absoluteJoinUrl()` in `lib/eventld.ts`. A **full link** is anything with a scheme (`https:`,
+`zoommtg:`, `msteams:`, `tel:`) or starting with `//`, and is written exactly
+as given; a **path on the site** (`/watch/live/`) is made absolute for the feed
+and JSON-LD, never through `new URL()` on a full link. An empty value (or only
+spaces) means no link on both sides. The build stops, on both sides and also
+while planning, on a link with a line break (it would inject lines into the
+feed), with neither a scheme nor a leading slash (`meet.google.com/abc` would
+resolve as a page on the site), or with a `javascript:`, `data:` or
+`vbscript:` scheme. Hugo needs that last check because
+the button marks the link `safeURL`: Go's templates otherwise turn app schemes
+into `#ZgotmplZ`. Astro checks all three in the `joinUrl` schema. CI builds a
+bad link of each kind on both sides and fails if any of them builds. Astro's
 `joinLabel()`, next to `publishedJoinUrl()`, falls back to "Join online" when
 a site's `STRINGS` predates the `joinOnline` key; Hugo gets it from the theme's
 `i18n/en.toml`.
@@ -343,7 +351,9 @@ a site's `STRINGS` predates the `joinOnline` key; Hugo gets it from the theme's
 **It is public, by design and in the docs.** The page, the feed (fetchable by
 anyone and cached by calendar services), search engines, and the content file
 (and git history in a public repo) all expose it. The content-model docs carry
-a warning callout to that effect; keep it whenever this behaviour changes.
+a warning callout to that effect (`site/content/docs/content-model.md` in the
+Hugo repo, which hosts the docs for both); keep it whenever this behaviour
+changes.
 
 ## Multi-day events (Tier 2)
 
