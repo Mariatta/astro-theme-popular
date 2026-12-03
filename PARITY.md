@@ -347,18 +347,19 @@ for the feed and JSON-LD, never through `new URL()` on a full link. An empty
 value (or only spaces, or a bare YAML `joinUrl:`, which reads as null) means
 no link on both sides. The build stops, on both sides and also while planning,
 on a link with a line break (it would inject lines into the feed), with a
-space of any kind, non-breaking and zero-width included (a pasted "link
-(passcode 456)" is not a link; Hugo widens Go's ASCII-only `\s` to match
-JavaScript's, and both add the zero-width characters neither matches), with a
-backslash (browsers read `/\host` as `//host`, another site), with neither a
-scheme nor a leading slash (`meet.google.com/abc` would resolve as a page on
-the site), or with a `javascript:`, `data:` or `vbscript:` scheme. Hugo needs
-that last check because the button marks the link `safeURL`: Go's templates
-otherwise turn app schemes into `#ZgotmplZ`. Astro checks all of them in the
-`joinUrl` schema. CI builds a bad link of each kind on both sides and fails if
-any of them builds. Astro's `joinLabel()`, next to `publishedJoinUrl()`, falls
-back to "Join online" when a site's `STRINGS` predates the `joinOnline` key;
-Hugo gets it from the theme's `i18n/en.toml`.
+space of any kind, non-breaking and zero-width included, along with direction
+marks and the soft hyphen (a pasted "link (passcode 456)" is not a link; Hugo
+widens Go's ASCII-only `\s` to match JavaScript's, and both add the invisible
+characters neither matches), with a backslash (browsers read `/\host` as
+`//host`, another site), with neither a scheme nor a leading slash
+(`meet.google.com/abc` would resolve as a page on the site), or with a
+`javascript:`, `data:` or `vbscript:` scheme. Hugo needs that last check
+because the button marks the link `safeURL`: Go's templates otherwise turn app
+schemes into `#ZgotmplZ`. Astro checks all of them in the `joinUrl` schema. CI
+builds a bad link of each kind on both sides and fails if any of them builds.
+Astro's `joinLabel()`, next to `publishedJoinUrl()`, falls back to "Join
+online" when a site's `STRINGS` predates the `joinOnline` key; Hugo gets it
+from the theme's `i18n/en.toml`.
 
 **It is public, by design and in the docs.** The page, the feed (fetchable by
 anyone and cached by calendar services), search engines, and the content file

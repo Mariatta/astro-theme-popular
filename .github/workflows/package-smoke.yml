@@ -185,6 +185,8 @@ jobs:
           check_bad "\"https://zoom.us/j/123$(printf '\302\240')(passcode)\"" 'has a space'
           # A zero-width space, which neither side's \s matches.
           check_bad "\"https://zoom.us/j/123$(printf '\342\200\213')\"" 'invisible character'
+          # A left-to-right mark, which can ride along from a rich-text invite.
+          check_bad "\"https://zoom.us/j/123$(printf '\342\200\216')\"" 'invisible character'
           # A backslash: browsers read /\host as //host, another site.
           check_bad '"/\\meet.example/x"' 'has a backslash'
           check_bad '"https://example.com/a\nb"' 'has a line break'

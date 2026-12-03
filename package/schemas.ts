@@ -67,7 +67,7 @@ const events = defineCollection({
     // Online meeting link: page button + calendar feed; PUBLIC (PARITY.md,
     // "Join links"). Same checks as Hugo's published-join-url.html, run while
     // planning too: one line (a line break would inject lines into the feed),
-    // no spaces or zero-width characters (a pasted "link (passcode 456)" is
+    // no spaces or invisible characters (a pasted "link (passcode 456)" is
     // not a link), no backslash (browsers read /\host as //host), a full link (a
     // scheme with no dot, so meet.example.com:8443 is not one, or //) or a
     // path on the site, and no javascript:/data:/vbscript:. A bare `joinUrl:`
@@ -75,7 +75,7 @@ const events = defineCollection({
     joinUrl: z.string().trim()
       // An empty value (a blank to fill in later) means no link, as in Hugo.
       .refine((url) => url === '' || !/[\r\n]/.test(url), 'joinUrl has a line break; write the link on one line')
-      .refine((url) => url === '' || /[\r\n]/.test(url) || !/[\s\u200B-\u200D\u2060]/.test(url), 'joinUrl has a space or an invisible character; copy just the link')
+      .refine((url) => url === '' || /[\r\n]/.test(url) || !/[\s\u200B-\u200F\u2060\u00AD]/.test(url), 'joinUrl has a space or an invisible character; copy just the link')
       .refine((url) => url === '' || !/\\/.test(url), 'joinUrl has a backslash; copy the link exactly as your meeting app gives it')
       .refine((url) => url === '' || !/^(javascript|data|vbscript):/i.test(url), 'joinUrl uses a scheme that is not allowed for a link')
       .refine((url) => url === '' || /^[a-z][a-z0-9+-]*:/i.test(url) || url.startsWith('/'), 'joinUrl is not a full link; copy the whole link from your meeting app, starting with https://')
