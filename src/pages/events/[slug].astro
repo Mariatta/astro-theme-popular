@@ -1,6 +1,6 @@
 ---
 import { SITE, STRINGS } from '../../config';
-import { buildEventLd, jsonld } from '../../lib/eventld';
+import { buildEventLd, jsonld, publishedJoinUrl, absoluteJoinUrl, isWebJoinUrl, joinLabel as joinLabelFor } from '../../lib/eventld';
 import { withBase, absoluteUrl } from '../../lib/url';
 import { render } from 'astro:content';
 import { safeCollection } from '../../lib/collections';
@@ -66,6 +66,12 @@ const talkGroups = scheduled
     ].filter((group) => group.talks.length > 0)
   : [{ heading: '', talks }];
 
+/* RSVP and join links, held back while planning and for a cancelled event;
+   see publishedJoinUrl. */
+const rsvp = d.planning || d.cancelled ? undefined : d.rsvp;
+const joinUrl = publishedJoinUrl(d);
+const joinLabel = joinLabelFor(STRINGS as Record<string, string>);
+
 /* schema.org/Event JSON-LD (see lib/eventld; contract in PARITY.md). */
 const siteUrl = absoluteUrl('/', Astro.site ?? Astro.url);
 const permalink = absoluteUrl(`/events/${event.id}/`, Astro.site ?? Astro.url);
@@ -81,7 +87,8 @@ const eventLd = jsonld(buildEventLd({
   currency: (d as any).currency,
   cost: (d as any).cost,
   image: d.image ? absoluteUrl(d.image, Astro.site ?? Astro.url) : undefined,
-  rsvp: d.rsvp,
+  rsvp,
+  joinUrl: joinUrl ? absoluteJoinUrl(joinUrl, Astro.site ?? Astro.url) : undefined,
   permalink,
   siteUrl,
   siteTitle: SITE.title,
@@ -163,10 +170,15 @@ const eventLd = jsonld(buildEventLd({
         </>
       )}
 
-      {/* An event still being planned takes no RSVPs yet, even with `rsvp` set. */}
-      {!d.planning && d.rsvp && (
-        <div class="g-row" style="margin-top:var(--space-4)">
-          <a class="g-btn g-btn--primary g-btn--lg" href={withBase(d.rsvp)}><i class="fa-solid fa-calendar" aria-hidden="true"></i> {STRINGS.rsvpExternal}</a>
+      {/* An event still being planned takes no RSVPs yet, even with `rsvp` set,
+          and does not publish its `joinUrl` either. A cancelled event takes
+          no RSVPs and has nothing to join. A web join link opens in a new tab; a path on this
+          site or an app link in the same one. The join link is public once rendered: see
+          the `joinUrl` warning in PARITY.md. */}
+      {(rsvp || joinUrl) && (
+        <div class="g-row" style="margin-top:var(--space-4);gap:var(--space-2)">
+          {rsvp && <a class="g-btn g-btn--primary g-btn--lg" href={withBase(rsvp)}><i class="fa-solid fa-calendar" aria-hidden="true"></i> {STRINGS.rsvpExternal}</a>}
+          {joinUrl && <a class={`g-btn ${rsvp ? 'g-btn--outline' : 'g-btn--primary'} g-btn--lg`} href={withBase(joinUrl)} {...(isWebJoinUrl(joinUrl) || joinUrl.startsWith('//') ? { rel: 'noopener', target: '_blank' } : {})}><i class="fa-solid fa-video" aria-hidden="true"></i> {joinLabel}</a>}
         </div>
       )}
      </div>

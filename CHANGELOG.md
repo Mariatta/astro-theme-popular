@@ -12,6 +12,50 @@ To hear about new releases: watch either repo on GitHub (Watch → Custom →
 Releases) or subscribe to the releases feed
 (`https://github.com/Mariatta/hugo-theme-popular/releases.atom`).
 
+## [Unreleased]
+
+### Added
+
+- **A join link for online events.** An event can set `joinUrl`, its meeting
+  link. The event page gets a "Join online" button, and the calendar feed
+  carries the link into subscribers' calendars: in the description, as the
+  location when there is no physical venue, and as an RFC 7986 `CONFERENCE`
+  property. With `online = true`, the JSON-LD virtual location points at it
+  when it is a web link; app links (`zoommtg:`, `msteams:`) stay on the page
+  and in the feed. A link with neither a scheme nor a leading `/`, a link
+  with a space, an invisible character or a backslash, a link split over two
+  lines, or a `javascript:`, `data:` or `vbscript:` link stops the build
+  with a message.
+  While `planning = true` the built site leaves it out, and a cancelled
+  event never shows it. **The link is public:** anyone can read it on the
+  page, in the feed, and in the content file (on a public repository, from
+  the moment it is committed, planning or not), so the docs (Content model,
+  "Online events and join links") say when to use a protected meeting or
+  send the link privately instead.
+  New string `joinOnline` ("Join online"); Astro sites with their own
+  `STRINGS` can add it to translate the label, and fall back to English
+  until they do.
+
+### Fixed
+
+- **A cancelled event no longer shows an RSVP button.** The event row, the
+  event page and the home page's next event showed "Cancelled" next to an
+  RSVP button. A cancelled event now hides it everywhere `planning` does,
+  and keeps `rsvp` out of the JSON-LD too.
+- **Hugo: the calendar feed keeps the venue when `venueRef` matches no venue
+  page.** An event whose `venueRef` pointed at a missing venue page got no
+  `LOCATION` in the feed, even with a flat `venue` set. It now falls back to
+  `venue`, as the event page and the Astro feed already did.
+- **The calendar feed keeps a flat venue's address.** An event with `venue`
+  and `address` (and no venue page) showed both on the event page, but the
+  feed's `LOCATION` carried only the venue name. It now carries the address
+  too, as it already did for a venue page. An address with no venue name is
+  the location on its own, so a hybrid event no longer looks online only.
+- **A planning event's RSVP link no longer reaches the JSON-LD.** The page
+  hid the RSVP button while `planning = true`, but an online event's
+  `VirtualLocation` still pointed at the `rsvp` link. It now points at the
+  event page until the flag comes off.
+
 ## [0.15.0] - 2026-11-27
 
 ### Added

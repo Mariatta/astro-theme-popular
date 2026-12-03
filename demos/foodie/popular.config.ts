@@ -24,6 +24,7 @@ export const STRINGS: Record<string, string> = {
   eventCancelled: 'Cancelled',
   rsvp: 'RSVP',
   rsvpExternal: 'RSVP on Luma',
+  joinOnline: 'Join online',
   allEvents: 'All events',
   allSpeakers: 'All speakers',
   allVenues: 'All venues',

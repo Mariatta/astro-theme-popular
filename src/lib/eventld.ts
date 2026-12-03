@@ -3,6 +3,7 @@
  *  Astro implementations must agree on every vector. */
 
 import { dayKey, eventLastDay, isMultiDay } from './eventdates';
+import { absoluteUrl } from './url';
 
 /** Parse an event `time` free-text field to event-local "HH:MM", or null.
  *  Leading token only: "6:00 PM · doors 5:30" -> "18:00"; "doors 5:30" -> null. */
@@ -54,13 +55,56 @@ export interface EventLdInput {
   currency?: string;
   cost?: string;
   image?: string;
-  rsvp?: string;
+  rsvp?: string; // already withheld while planning or cancelled
+  joinUrl?: string; // already filtered through publishedJoinUrl()
   permalink: string;
   siteUrl: string;
   siteTitle: string;
   defaultCurrency: string;
   venue?: { name: string; address?: string };
   performers?: string[];
+}
+
+/** An event's join link, or undefined while it must stay unpublished: a
+ *  `planning` event (filled in early, like `rsvp`) or a cancelled one. The
+ *  event page, the calendar feed and the JSON-LD all go through this, so they
+ *  agree. Mirrors the Hugo templates. Once published the link is public: see
+ *  PARITY.md, "Join links". */
+export function publishedJoinUrl(e: { joinUrl?: string | null; planning?: boolean; cancelled?: boolean }): string | undefined {
+  if (e.planning || e.cancelled) return undefined;
+  return e.joinUrl || undefined;
+}
+
+/** True for a full link: any `scheme:` (https:, zoommtg:, msteams:, tel:) or
+ *  `//...`. A scheme has no dot, so a host with a port such as
+ *  meet.example.com:8443 is not taken for one. Anything else is a path on
+ *  the site. */
+export function isFullJoinUrl(url: string): boolean {
+  return /^[a-z][a-z0-9+-]*:/i.test(url) || url.startsWith('//');
+}
+
+/** True for an http: or https: link, in any case. The JSON-LD takes only
+ *  these (schema.org wants a web URL), and the event page opens them, and
+ *  `//` links, in a new tab; an app link like zoommtg: stays in the same tab,
+ *  or it would leave an empty one behind. Mirrors Hugo's published-join-url.html. */
+export function isWebJoinUrl(url: string): boolean {
+  return /^https?:/i.test(url);
+}
+
+/** A published join link as written into the feed and the JSON-LD: a path on
+ *  the site becomes absolute, a `//` link gets https: (a calendar app has no
+ *  page to borrow a scheme from), any other full link is left exactly as
+ *  written, never through `new URL()`. Same rule as Hugo's
+ *  published-join-url.html. */
+export function absoluteJoinUrl(url: string, origin: URL | string): string {
+  if (url.startsWith('//')) return `https:${url}`;
+  return isFullJoinUrl(url) ? url : absoluteUrl(url, origin);
+}
+
+/** The "Join online" label: the site's `joinOnline` string, or English for a
+ *  config written before that key existed. */
+export function joinLabel(strings: Record<string, string>): string {
+  return strings.joinOnline ?? 'Join online';
 }
 
 export function buildEventLd(i: EventLdInput): Record<string, any> {
@@ -80,7 +124,13 @@ export function buildEventLd(i: EventLdInput): Record<string, any> {
   const desc = (i.description ?? '').trim();
   if (desc) ld.description = desc.length > 300 ? desc.slice(0, 299) + '…' : desc;
   if (i.online) {
-    ld.location = { '@type': 'VirtualLocation', url: i.rsvp || i.permalink };
+    /* A join link only when it is a web link: schema.org wants one here, so an
+       app link (zoommtg:) stays on the page and in the feed. The scheme is
+       lowercased (HTTPS: reads as https:), the rest kept as written. */
+    const webJoinUrl = i.joinUrl && isWebJoinUrl(i.joinUrl)
+      ? i.joinUrl.replace(/^https?:/i, (scheme) => scheme.toLowerCase())
+      : undefined;
+    ld.location = { '@type': 'VirtualLocation', url: webJoinUrl || i.rsvp || i.permalink };
   } else if (i.venue) {
     ld.location = { '@type': 'Place', name: i.venue.name };
     if (i.venue.address) ld.location.address = i.venue.address;

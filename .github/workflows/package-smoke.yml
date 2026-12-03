@@ -81,6 +81,28 @@ jobs:
           # iCal feed: valid, UID absolute, floating DTSTART
           python3 scripts/check-ics.py smoke/dist
           grep -q 'BEGIN:VCALENDAR' smoke/dist/events/calendar.ics
+          # Join links: button + feed + JSON-LD when published, nowhere while planning or cancelled
+          grep -q 'fa-video' smoke/dist/events/online-join/index.html
+          grep -qF '"url":"https://example.com/meet/online-join?pwd=a,b;c"' smoke/dist/events/online-join/index.html
+          tr -d '\r' < smoke/dist/events/calendar.ics | sed -e ':a' -e 'N' -e '$!ba' -e 's/\n //g' > /tmp/unfolded.ics
+          grep -qxF 'CONFERENCE;VALUE=URI:https://example.com/meet/online-join?pwd=a,b;c' /tmp/unfolded.ics
+          grep -qxF 'LOCATION:https://example.com/meet/online-join?pwd=a\,b\;c' /tmp/unfolded.ics
+          grep -qF 'Join online: https://example.com/meet/online-join?pwd=a\,b\;c' /tmp/unfolded.ics
+          grep -qxF 'CONFERENCE;VALUE=URI:https://example.com/watch/live/' /tmp/unfolded.ics
+          grep -qF 'g-btn--primary g-btn--lg" href="/watch/live/"><i' smoke/dist/events/relative-join/index.html
+          grep -qF 'href="zoommtg://zoom.us/join?confno=123"><i' smoke/dist/events/app-link-join/index.html
+          grep -qF '"url":"https://example.com/meet/upper"' smoke/dist/events/uppercase-join/index.html
+          grep -qF '"url":"https://example.com/meet/protocol-relative"' smoke/dist/events/protocol-relative-join/index.html
+          grep -qxF 'CONFERENCE;VALUE=URI:https://example.com/meet/protocol-relative' /tmp/unfolded.ics
+          # A flat venue keeps its address in the feed.
+          grep -qxF 'LOCATION:Flat Hall\, 1 Example Street' /tmp/unfolded.ics
+          grep -qxF 'LOCATION:9 Hybrid Road' /tmp/unfolded.ics
+          test -f smoke/dist/events/null-join/index.html
+          if grep -q 'fa-video' smoke/dist/events/null-join/index.html; then echo "a bare joinUrl: rendered a button"; exit 1; fi
+          grep -qF '"url":"https://example.com/events/app-link-join/"' smoke/dist/events/app-link-join/index.html
+          grep -qxF 'CONFERENCE;VALUE=URI:zoommtg://zoom.us/join?confno=123' /tmp/unfolded.ics
+          grep -qF '"url":"https://example.com/watch/live/"' smoke/dist/events/relative-join/index.html
+          if grep -rqE 'withheld-(while-planning|when-cancelled)' smoke/dist; then echo "planning or cancelled joinUrl or RSVP link leaked"; exit 1; fi
           # Notice banner (§5): rendered above header, inline markdown applied,
           # optional link present
           grep -q 'class="g-notice" role="status"' smoke/dist/index.html
@@ -142,6 +164,33 @@ jobs:
                        "Jan\u2060\u00a01\u2060\u00a0– Dec\u2060\u00a031"):
               assert span in html, f"event row span missing or breakable: {span!r}"
           PY
+      - name: Bad join links stop the build
+        working-directory: smoke
+        run: |
+          # Each bad joinUrl, even on a planning event, must fail the build
+          # with its message (the joinUrl schema). Mirrors the Hugo step.
+          check_bad () {  # check_bad <joinUrl YAML value> <expected message>
+            printf -- '---\ntitle: "Bad"\ndate: 2099-10-06\nplanning: true\njoinUrl: %s\n---\nx\n' "$1" > src/content/events/zz-bad-join.md
+            if npx astro build --outDir "$RUNNER_TEMP/bad-join-out" > "$RUNNER_TEMP/bad-join.log" 2>&1; then
+              echo "::error::joinUrl $1 built, but must stop the build"; exit 1
+            fi
+            grep -qF "$2" "$RUNNER_TEMP/bad-join.log" || { cat "$RUNNER_TEMP/bad-join.log"; exit 1; }
+          }
+          check_bad '"JaVaScript:alert(1)"' 'uses a scheme that is not allowed'
+          check_bad '"data:text/html,x"' 'uses a scheme that is not allowed'
+          check_bad '"meet.google.com/abc-defg"' 'is not a full link'
+          check_bad '"meet.example.com:8443/room"' 'is not a full link'
+          check_bad '"https://zoom.us/j/123 (passcode 456)"' 'has a space'
+          # A non-breaking space, as pasted from a rich-text invite.
+          check_bad "\"https://zoom.us/j/123$(printf '\302\240')(passcode)\"" 'has a space'
+          # A zero-width space, which neither side's \s matches.
+          check_bad "\"https://zoom.us/j/123$(printf '\342\200\213')\"" 'invisible character'
+          # A left-to-right mark, which can ride along from a rich-text invite.
+          check_bad "\"https://zoom.us/j/123$(printf '\342\200\216')\"" 'invisible character'
+          # A backslash: browsers read /\host as //host, another site.
+          check_bad '"/\\meet.example/x"' 'has a backslash'
+          check_bad '"https://example.com/a\nb"' 'has a line break'
+          rm src/content/events/zz-bad-join.md
       - name: Route opt-outs build
         working-directory: smoke
         run: |
@@ -184,9 +233,12 @@ jobs:
           # the theme wrote by hand and forgot to pass through withBase()
           # (src/lib/url.ts). Note this deliberately does NOT exempt href="/":
           # the brand link in the header is exactly that, and is the first
-          # thing to break on a subpath install.
+          # thing to break on a subpath install. A doubled slash (href="//...")
+          # is caught too; the one exception is the protocol-relative join link
+          # fixture, which is external by design.
           if grep -rhoE '(href|src)="/[^"]*"' dist-base --include='*.html' \
-             | grep -vE '^(href|src)="/sub' | sort -u | grep .; then
+             | grep -vE '^(href|src)="/sub' \
+             | grep -vxF 'href="//example.com/meet/protocol-relative"' | sort -u | grep .; then
             echo "::error::internal link or asset missing the base prefix"; exit 1
           fi
           # Absolute URLs (feeds, canonicals, structured data) resolve against

@@ -232,7 +232,7 @@ Front-matter fields must accept the same names on both sides
 
 - **blog**: `title, date, author, authors[], guestAuthors[{name,title,photo,bio,website,social[]}], description, image, tags[], speaker{name,title,photo,bio}`
 - **authors**: `title, role, photo, bio, website, social[{label,icon,url}]`
-- **events**: `title, date (event start), endDate (last day of a multi-day event, inclusive; the upcoming/past pivot when set, see "Multi-day events" below), description, image, tags[], time, venue, venueWanted, planning (event state badges, below), address, venueRef (venues slug; wins over flat venue fields), checkin, venueNotes (overrides the venue page's notes), speaker (one-liner fallback), speakers[] (speaker slugs), rsvp, meetupUrl (metadata only; not rendered), recording, slides, talks[{title, speaker, recording, slides, date, time}] (§3; talks[] wins over event-level recording/slides)`
+- **events**: `title, date (event start), endDate (last day of a multi-day event, inclusive; the upcoming/past pivot when set, see "Multi-day events" below), description, image, tags[], time, venue, venueWanted, planning (event state badges, below), address, venueRef (venues slug; wins over flat venue fields), checkin, venueNotes (overrides the venue page's notes), speaker (one-liner fallback), speakers[] (speaker slugs), rsvp, joinUrl (online meeting link; public, see "Join links" below), meetupUrl (metadata only; not rendered), recording, slides, talks[{title, speaker, recording, slides, date, time}] (§3; talks[] wins over event-level recording/slides)`
 - **speakers**: `title, role, photo, bio, website, social[{label,icon,url}]` (same shape as authors)
 - **venues**: `title, address, photo, notes (arrival notes, inherited by events), accessibility, website`
 - **organizers**: `title, weight, role, photo, description, social[{label,icon,url}]`
@@ -304,9 +304,69 @@ Astro `EventRow.astro`), decided in this order:
 that one is also inferred from a missing venue. It additionally suppresses the
 RSVP button in all three places one is rendered (event row, event page, home
 page "Next meetup"), so `rsvp` can be filled in early and stays hidden until
-the flag comes off. The event page repeats Cancelled and Planning next to the
-`<h1>`. Presentation only: it changes no JSON-LD and no `.ics` output, since
-schema.org has no equivalent status.
+the flag comes off. `cancelled` hides it in the same three places and keeps
+`rsvp` out of the JSON-LD as well: a cancelled event takes no sign-ups. The
+event page repeats Cancelled and Planning next to the `<h1>`. The badge is
+presentation only: schema.org has no equivalent status, so the JSON-LD
+`eventStatus` and `.ics` `STATUS` are unchanged. What `planning` does withhold
+beyond the page: `joinUrl` from the feed and JSON-LD (next section), and
+`rsvp` from the JSON-LD `VirtualLocation`, which falls back to the permalink
+instead.
+
+## Join links (Tier 3)
+
+`joinUrl` is an event's online meeting link. Both sides publish it in the same
+five places, and withhold it from all five while `planning = true` or
+`cancelled = true` (nothing to join). Withholding covers the built site only:
+the content file itself is as public as the repository it lives in.
+
+| Where | What |
+|---|---|
+| Event page | "Join online" button (i18n `joinOnline`), next to the RSVP button; `primary` when there is no RSVP button, `outline` beside one; a new tab (`rel="noopener" target="_blank"`) only for a web link (`http(s):` or `//`, which the JSON-LD also takes once it has `https:`), never for an app link (it would leave an empty tab) or a path on the site |
+| `.ics` DESCRIPTION | a `Join online: <url>` line, after the description and before `checkin` |
+| `.ics` LOCATION | the URL, only when the event has no venue and no address (no `venueRef` page, no `venue` and no `address`; a `venueRef` matching no page falls back to `venue`, and an `address` with no `venue` is the location on its own) |
+| `.ics` CONFERENCE | `CONFERENCE;VALUE=URI:<url>` (RFC 7986; few clients render it) |
+| JSON-LD | `VirtualLocation.url` when `online = true` and the absolute link is a web link (`http:`/`https:`, any case, written with the scheme lowercased; a path on the site and a `//` link, given `https:`, count), ahead of `rsvp` and the permalink; an app link stays out, since schema.org wants a web URL |
+
+The button is not hidden for past events: a one-day event counts as past from
+the start of its day, which would hide it on the day it is needed. Not on the
+event row, the home page "Next meetup" or `llms.txt`.
+
+One helper per side decides what is published: Hugo's
+`partials/published-join-url.html` (called with `partialCached ... .Path`, so
+its checks report once) and Astro's `publishedJoinUrl()`, `isFullJoinUrl()`,
+`isWebJoinUrl()` and `absoluteJoinUrl()` in `lib/eventld.ts`. A **full link**
+is anything with a scheme (`https:`, `zoommtg:`, `msteams:`, `tel:`; a scheme
+has no dot, so a dotted host with a port such as `meet.example.com:8443` is
+not one, at the cost of rejecting a dotted custom scheme like
+`com.example.app:`, while a dotless `localhost:8443` still reads as a scheme)
+or starting with `//`. It is written exactly as given, except that a `//` link
+gets `https:` for the feed and JSON-LD, since a calendar app has no page to
+borrow a scheme from; a **path on the site** (`/watch/live/`) is made absolute
+for the feed and JSON-LD, never through `new URL()` on a full link. An empty
+value (or only spaces, or a bare YAML `joinUrl:`, which reads as null) means
+no link on both sides. The build stops, on both sides and also while planning,
+on a link with a line break (it would inject lines into the feed), with a
+space of any kind, non-breaking and zero-width included, along with direction
+marks and the soft hyphen (a pasted "link (passcode 456)" is not a link; Hugo
+widens Go's ASCII-only `\s` to match JavaScript's, and both add the invisible
+characters neither matches), with a backslash (browsers read `/\host` as
+`//host`, another site), with neither a scheme nor a leading slash
+(`meet.google.com/abc` would resolve as a page on the site), or with a
+`javascript:`, `data:` or `vbscript:` scheme. Hugo needs that last check
+because the button marks the link `safeURL`: Go's templates otherwise turn app
+schemes into `#ZgotmplZ`. Astro checks all of them in the `joinUrl` schema. CI
+builds a bad link of each kind on both sides and fails if any of them builds.
+Astro's `joinLabel()`, next to `publishedJoinUrl()`, falls back to "Join
+online" when a site's `STRINGS` predates the `joinOnline` key; Hugo gets it
+from the theme's `i18n/en.toml`.
+
+**It is public, by design and in the docs.** The page, the feed (fetchable by
+anyone and cached by calendar services), search engines, and the content file
+(and git history in a public repo) all expose it. The content-model docs carry
+a warning callout to that effect (`site/content/docs/content-model.md` in the
+Hugo repo, which hosts the docs for both); keep it whenever this behaviour
+changes.
 
 ## Multi-day events (Tier 2)
 
@@ -528,7 +588,7 @@ Rules that keep the two in step:
 - **Every URL a template writes by hand goes through a helper.** That includes
   paths built from content ids (`/events/{id}/`), adopter-authored config values
   (nav, CTAs, socials, footer links) and content front matter (`image`, `photo`,
-  `logo`, `rsvp`, `website`). The helpers pass external URLs, `mailto:`, `tel:`
+  `logo`, `rsvp`, `joinUrl`, `website`). The helpers pass external URLs, `mailto:`, `tel:`
   and `#fragment` through untouched, so applying one is never wrong.
 - **Both leading-slash and bare paths must work.** The content model is shared,
   so `/images/x.png` (Astro's convention) and `images/x.png` (Hugo's) appear in
